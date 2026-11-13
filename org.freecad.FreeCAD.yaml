@@ -70,6 +70,7 @@ modules:
     config-opts:
       - -DCMAKE_BUILD_TYPE=Release
       - -DDYNAMIC_ARCH=ON
+      - -DTARGET=GENERIC
       - -DBUILD_SHARED_LIBS=ON
       - -DBUILD_STATIC_LIBS=OFF
     sources:
