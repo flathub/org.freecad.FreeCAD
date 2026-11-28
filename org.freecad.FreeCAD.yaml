@@ -642,8 +642,8 @@ modules:
     sources:
       - type: git
         url: https://github.com/FreeCAD/FreeCAD.git
-        tag: 26.3rc2
-        commit: 9fb16e7f981adb09f7d7f130ce085d68e9825358
+        tag: 26.3rc3
+        commit: 77cb1408b6e8c9f6a10641188d9955503b342177
       - type: patch
         paths:
         - patches/OpenSCAD_transfermechanism.patch
