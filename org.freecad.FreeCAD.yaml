@@ -647,7 +647,6 @@ modules:
       - type: patch
         paths:
         - patches/OpenSCAD_transfermechanism.patch
-        - patches/bundled-coin-no-fonconfig-runtime-linking.patch
       - type: file
         path: openscad.sh
       - type: shell
