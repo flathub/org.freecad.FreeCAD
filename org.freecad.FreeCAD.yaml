@@ -371,8 +371,8 @@ modules:
     sources:
       - type: git
         url: https://github.com/Open-Cascade-SAS/OCCT.git
-        commit: b8f597c677811d1f9f4d8a97f5ae2825c0353a42
-        tag: V8.0.1
+        commit: 83f9abe9477af36e4ca218e1468068aed052779f
+        tag: V8_0_2
 
   # netgen python module is used in FEM workbench
   - name: netgen
