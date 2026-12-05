@@ -55,7 +55,6 @@ modules:
       - -DEIGEN_BUILD_BLAS=OFF
       - -DEIGEN_BUILD_LAPACK=OFF
       - -DBUILD_TESTING=OFF
-      - -DCMAKE_POLICY_VERSION_MINIMUM=3.5
     cleanup:
       - '*'
     sources:
@@ -68,7 +67,6 @@ modules:
     builddir: true
     config-opts:
       - -DCMAKE_BUILD_TYPE=Release
-      - -DCMAKE_POLICY_VERSION_MINIMUM=3.5
       - -DDYNAMIC_ARCH=ON
       - -DTARGET=GENERIC
       - -DBUILD_SHARED_LIBS=ON
@@ -81,8 +79,8 @@ modules:
   - name: graphviz
     sources:
       - type: archive
-        url: https://gitlab.com/api/v4/projects/4207231/packages/generic/graphviz-releases/13.1.1/graphviz-13.1.1.tar.gz
-        sha256: 7d90f72e34f6a07b5f7c23a52c6a9348f67ae68883689bcbfa58e34c67baf594
+        url: https://gitlab.com/api/v4/projects/4207231/packages/generic/graphviz-releases/16.1.0/graphviz-16.1.0.tar.gz
+        sha256: beea483ab130f456c1c3905f4f2e40778a9c493c3d73ae8012367d552d71ca84
       - type: shell
         commands:
           - sed -i '/LIBPOSTFIX="64"/s/64//' configure.ac
@@ -133,11 +131,9 @@ modules:
       - type: archive
         url: https://github.com/HDFGroup/hdf5/archive/hdf5-1_14_3.tar.gz
         sha256: df5ee33c74d5efb59738075ef96f4201588e1f1eeb233f047ac7fd1072dee1f6
-  - name: med
+  - name: medfile
     buildsystem: cmake-ninja
     builddir: true
-    build-options:
-      cflags: -std=gnu18
     config-opts:
       - -DMEDFILE_BUILD_PYTHON=ON
       - -DMEDFILE_BUILD_TESTS=OFF
@@ -149,15 +145,10 @@ modules:
       - /share/doc
     sources:
       - type: archive
-        url: https://github.com/chennes/med/archive/refs/tags/v5.0.0.tar.gz
-        sha256: 8701f142087b87e8b74958fd0432498eadf28011b20ad05cf56bf911be081888
+        url: https://github.com/chennes/med/archive/refs/tags/v6.0.1.tar.gz
+        sha256: 62f163812e4df09c23e93d42342856a6da438cbf98d9dfe0360ce7b14a92b035
       - type: patch
-        paths:
-          - patches/med-py3.13.patch
-          - patches/med-hdf5-1.14.patch
-          - patches/med-swig-4.3.0.patch
-          - patches/med-gcc15.patch
-          - patches/med-headergen.patch
+        path: patches/med-headergen.patch
 
   - name: libspnav
     sources:
@@ -174,19 +165,18 @@ modules:
       - type: archive
         url: https://archives.boost.io/release/1.87.0/source/boost_1_87_0.tar.bz2
         sha256: af57be25cb4c4f4b413ed692fe378affb4352ea50fbe294a11ef548f4d527d89
-  - name: coin
+
+  - name: geos
     buildsystem: cmake-ninja
     builddir: true
     config-opts:
       - -DCMAKE_BUILD_TYPE=Release
-      - -DZLIB_RUNTIME_LINKING=OFF
-      - -DCOIN_BUILD_TESTS=OFF
     cleanup:
       - /bin
     sources:
       - type: archive
-        url: https://github.com/coin3d/coin/releases/download/v4.0.10/coin-4.0.10-src.tar.gz
-        sha256: 13fe68831292e7e725e7db1c6909d2b4fe5802080474c229fcac14ddf6445188
+        url: https://github.com/libgeos/geos/releases/download/3.14.1/geos-3.14.1.tar.bz2
+        sha256: 3c20919cda9a505db07b5216baa980bacdaa0702da715b43f176fb07eff7e716
 
   # modules required to build pybind11, opencamlib and kiwisolver
   - python3-build-dependencies.yaml
@@ -235,21 +225,6 @@ modules:
           - patches/pyside-fix-header-installation-path.patch
           - patches/pyside-fix-header-packaging.patch
 
-  - name: pivy
-    buildsystem: cmake-ninja
-    config-opts:
-      - -DPIVY_USE_QT6=ON
-      - -DCMAKE_POLICY_VERSION_MINIMUM=3.5
-    sources:
-      - type: archive
-        url: https://github.com/coin3d/pivy/archive/refs/tags/0.6.11.tar.gz
-        sha256: 78f79bd7d1ce7e8140ceba4b1220136ea1f14b4403b1e463c59fa892feed961e
-      - type: shell
-        commands:
-          - |
-            sitepackagesDir=$(python3 -c 'import sysconfig; print(sysconfig.get_paths()["platlib"].replace("/usr","/app"))')
-            sed -i "s|\${Python_SITEARCH}|$sitepackagesDir|" {*/,./}CMakeLists.txt
-
   - name: qhull
     buildsystem: cmake-ninja
     cleanup:
@@ -291,35 +266,6 @@ modules:
         url: https://www.kernel.org/pub/software/scm/git/git-2.49.0.tar.gz
         sha256: f8047f572f665bebeb637fd5f14678f31b3ca5d2ff9a18f20bd925bd48f75d3c
 
-  - name: geos
-    buildsystem: cmake-ninja
-    builddir: true
-    config-opts:
-      - -DCMAKE_BUILD_TYPE=Release
-    cleanup:
-      - /bin
-    sources:
-      - type: archive
-        url: https://github.com/libgeos/geos/releases/download/3.14.1/geos-3.14.1.tar.bz2
-        sha256: 3c20919cda9a505db07b5216baa980bacdaa0702da715b43f176fb07eff7e716
-
-  # This is necessary for ifcopenshell (in the BIM workbench). There is no error at build time
-  # nor tests when it is missing, but if you try to setup a new BIM project it will fail.
-  # See https://github.com/FreeCAD/FreeCAD/issues/28769
-  - name: python3-shapely
-    buildsystem: simple
-    build-options:
-      # This is where the numpy headers can be found.
-      cppflags: -I/app/lib/python3.13/site-packages/numpy/_core/include
-    build-commands:
-      - pip3 install --verbose --exists-action=i --no-index --find-links="file://${PWD}"
-        --prefix=${FLATPAK_DEST} "shapely" --no-build-isolation
-    sources:
-      - type: file
-        url: https://files.pythonhosted.org/packages/4d/bc/0989043118a27cccb4e906a46b7565ce36ca7b57f5a18b78f4f1b0f72d9d/shapely-2.1.2.tar.gz
-        sha256: 2ed4ecb28320a433db18a5bf029986aa8afcfd740745e78847e330d5d94922a9
-
-
   - name: netcdf
     buildsystem: cmake-ninja
     builddir: true
@@ -347,8 +293,8 @@ modules:
       - /share/vtk-*/proj
     sources:
       - type: archive
-        url: https://www.vtk.org/files/release/9.4/VTK-9.4.2.tar.gz
-        sha256: 36c98e0da96bb12a30fe53708097aa9492e7b66d5c3b366e1c8dc251e2856a02
+        url: https://www.vtk.org/files/release/9.5/VTK-9.5.2.tar.gz
+        sha256: cee64b98d270ff7302daf1ef13458dff5d5ac1ecb45d47723835f7f7d562c989
 
   - name: flann
     buildsystem: cmake-ninja
@@ -387,36 +333,25 @@ modules:
         url: https://github.com/PointCloudLibrary/pcl/archive/refs/tags/pcl-1.15.1.tar.gz
         sha256: e1d862c7b6bd27a45884a825a2e509bfcbd4561307d5bfe17ce5c8a3d94a6c29
 
-  # for opencascade. It was dropped from 24.08 runtime.
-  - name: tcl
-    subdir: unix
-    build-options:
-      no-debuginfo: true
+  - name: rapidjson
+    buildsystem: cmake-ninja
+    config-opts:
+      - -DRAPIDJSON_BUILD_DOC=OFF
+      - -DRAPIDJSON_BUILD_EXAMPLES=OFF
+      - -DRAPIDJSON_BUILD_TESTS=OFF
+      - -DRAPIDJSON_BUILD_THIRDPARTY_GTEST=OFF
+      - -DCMAKE_POLICY_VERSION_MINIMUM=3.5
     cleanup:
-      - /bin
-      - /man
-    post-install:
-      - ln -s tclsh8.6 /app/bin/tclsh
-      - chmod 755 /app/lib/libtcl*.so
+      - /include
+      - /lib/cmake
+      - /lib/pkgconfig
+      - /share/doc
     sources:
       - type: archive
-        url: https://downloads.sourceforge.net/project/tcl/Tcl/8.6.17/tcl8.6.17-src.tar.gz
-        sha256: a3903371efcce8a405c5c245d029e9f6850258a60fa3761c4d58995610949b31
-  # Tk will be cleaned up, but this tree of OCCT can not build without it.
-  - name: tk
-    subdir: unix
-    build-options:
-      no-debuginfo: true
-    make-install-args:
-      - install-private-headers
-    cleanup:
-      - '*'
-    post-install:
-      - chmod 755 /app/lib/libtk*.so
-    sources:
-      - type: archive
-        url: https://downloads.sourceforge.net/project/tcl/Tcl/8.6.17/tk8.6.17-src.tar.gz
-        sha256: e4982df6f969c08bf9dd858a6891059b4a3f50dc6c87c10abadbbe2fc4838946
+        url: https://github.com/Tencent/rapidjson/archive/refs/tags/v1.1.0.tar.gz
+        sha256: bf7ced29704a1e696fbccf2a2b4ea068e7774fa37f6d7dd4039d0787f8bed98e
+      - type: patch
+        path: patches/rapidjson-remove-assignment-operator.patch
 
   - name: opencascade
     buildsystem: cmake-ninja
@@ -425,22 +360,38 @@ modules:
       - -DCMAKE_BUILD_TYPE=RelWithDebInfo
       - -DUSE_FREEIMAGE=OFF
       - -DUSE_VTK=ON
-      - -DUSE_RAPIDJSON=OFF
+      - -DUSE_RAPIDJSON=ON
       - -DBUILD_RELEASE_DISABLE_EXCEPTIONS=OFF
       - -DBUILD_DOC_Overview=OFF
-      - -D3RDPARTY_VTK_INCLUDE_DIR=/app/include/vtk-9.4/
-      # This is not enough to not require TCL, at least with this version of OCCT
-      - -DUSE_TK=OFF
-      - -DUSE_TCL=OFF
-      - -DCMAKE_POLICY_VERSION_MINIMUM=3.5
+      - -DBUILD_MODULE_Draw=OFF
     cleanup:
       - /bin
     sources:
       - type: git
-        url: https://github.com/FreeCAD/OCCT.git
-        commit: 8db1faa32e326889fc770b4389629d686ccb52d5 # tag patched/V7_8_1
-      - type: patch # upstream patch, included in occt 7.9 release
-        path: patches/occt-freetype-fix-compilation.patch
+        url: https://github.com/Open-Cascade-SAS/OCCT.git
+        commit: 83f9abe9477af36e4ca218e1468068aed052779f
+        tag: V8_0_2
+
+  # netgen python module is used in FEM workbench
+  - name: netgen
+    buildsystem: cmake-ninja
+    config-opts:
+      - -DCMAKE_BUILD_TYPE=RelWithDebInfo
+      - -DUSE_PYTHON=ON
+      - -DPREFER_SYSTEM_PYBIND11=ON
+      - -DUSE_OCC=ON
+      - -DUSE_SUPERBUILD=OFF
+      - -DUSE_NATIVE_ARCH=OFF
+      - -DUSE_GUI=OFF
+    cleanup:
+      - /lib/cmake
+      - /include
+    sources:
+      - type: archive
+        url: https://github.com/NGSolve/netgen/archive/refs/tags/v6.2.2608.tar.gz
+        sha256: 64b49bc7407db9a22e61b9f5c9bddf01875df3f0c7c306e77110ba00b2f30813
+      - type: patch
+        path: patches/netgen-arm64-compile-fix.patch
 
   # new deps for IfcOpenShell
   - name: mpfr
@@ -495,14 +446,15 @@ modules:
       # CMake build is broken as it ignores the prefix.
       # This can't be a patch because it's generated by CMake.
       - sed -i 's|/usr|/app|g' ifcwrap/cmake_install.cmake
-    post-install:
-      # IfcOpenShell doesn't set the version.
-      - python "../../conda/update_version_init.py" "0.8.4" "/app/lib/python3.13/site-packages/ifcopenshell/__init__.py"
     sources:
       - type: git
         url: https://github.com/IfcOpenShell/IfcOpenShell.git
-        tag: ifcopenshell-python-0.8.4
-        commit: 158fe92644cfe2bc37be513d9838c95d9f2233cf
+        tag: ifcopenshell-python-0.9.0post1
+        commit: 2744f8426bdef98a486406628a121298a5479690
+      - type: shell
+        commands:
+        # IfcOpenShell doesn't set the version.
+        - sed -i 's/version = "0.0.0"/version = "0.9.0post1"/' "src/ifcopenshell-python/ifcopenshell/__init__.py"
 
   - name: arpack
     buildsystem: cmake-ninja
@@ -537,7 +489,15 @@ modules:
         mirror-urls:
           - http://www.netlib.org/linalg/spooles/spooles.2.2.tgz # can be slow
       - type: patch
-        path: patches/spooles-fix-compilation.patch
+        paths:
+          - patches/spooles-fix-compilation.patch
+          # patches by @oursland at conda-forge: https://github.com/conda-forge/spooles-feedstock/pull/12
+          - patches/spooles/0001-MT-add-acquire-release-primitives-and-order-the-work.patch
+          - patches/spooles/0002-MT-order-the-frontIsDone-p_mtx-publication-in-the-so.patch
+          - patches/spooles/0003-MT-make-the-solve-s-three-inter-phase-barriers-actua.patch
+          - patches/spooles/0004-MT-stop-losing-updates-on-the-factor-s-entry-counter.patch
+          - patches/spooles/0005-MT-give-each-solve-thread-its-own-cpus-vector.patch
+          - patches/spooles/0006-I2Ohash-fix-int-overflow-in-the-bucket-index.patch
 
   - name: calculix-ccx
     buildsystem: simple
@@ -550,7 +510,52 @@ modules:
         sha256: 9c88385c10fb04f5dc6c4e98027a51bebdd8aee3920e05190d6c1dd08357d6e7
         strip-components: 2
       - type: patch
-        path: patches/calculix-cxx-paths.patch
+        paths:
+          - patches/calculix-cxx-paths.patch
+        # patches from conda-forge package, should be dropped once they land on a release, see:
+        # https://github.com/conda-forge/calculix-feedstock/pull/39
+        # https://github.com/conda-forge/calculix-feedstock/pull/40
+        # https://github.com/conda-forge/calculix-feedstock/pull/41
+        # https://github.com/conda-forge/calculix-feedstock/pull/42
+          - patches/calculix/avoid-ifport.patch
+          - patches/calculix/fix-readnewmesh-return.patch
+          - patches/calculix/upstream-f2f-contact-array-bounds.patch
+          - patches/calculix/upstream-frictionless-contact-slip.patch
+          - patches/calculix/upstream-nonlinmpc-straight-mpc.patch
+          - patches/calculix/upstream-mohrcoulomb-degenerate-return.patch
+          - patches/calculix/upstream-readfrd-return-value.patch
+          - patches/calculix/upstream-locale-numeric.patch
+          - patches/calculix/upstream-makefile-inc-mafillmm.patch
+          - patches/calculix/fix-cfd-threaded-boundary-conditions.patch
+          - patches/calculix/fix-cfd-small-mesh-threads.patch
+          - patches/calculix/upstream-initial-conditions-solution.patch
+          - patches/calculix/upstream-boundary-fixed-cylindrical.patch
+          - patches/calculix/upstream-gen3dnor-expansion-normals.patch
+          - patches/calculix/upstream-materialdata-th-density.patch
+          - patches/calculix/upstream-nonlingeo-intscheme.patch
+          - patches/calculix/upstream-c3d8r-stable-time-increment.patch
+          - patches/calculix/upstream-allocation-debug-print.patch
+          - patches/calculix/upstream-friction-stick-slope.patch
+          - patches/calculix/upstream-e-c3d-rhs-th-dflux-arguments.patch
+          - patches/calculix/upstream-null-array-guards.patch
+          - patches/calculix/fix-2d-rotational-dofs.patch
+          - patches/calculix/fix-missing-ier-arguments.patch
+          - patches/calculix/fix-extrapolate-se-beam-sections.patch
+          - patches/calculix/fix-electromagnetics-ithermal-array.patch
+          - patches/calculix/fix-cd-lab-correction-edges.patch
+          - patches/calculix/fix-calinput-cs-guard.patch
+          - patches/calculix/fix-flux-rcavi-physcon.patch
+          - patches/calculix/fix-orifice-curve-integer.patch
+          - patches/calculix/fix-f2f-tabular-overclosure.patch
+          - patches/calculix/fix-preinitialnet-inlet-neighbor.patch
+          - patches/calculix/fix-malformed-input-nodes-elements.patch
+          - patches/calculix/fix-malformed-input-sets-sections.patch
+          - patches/calculix/fix-malformed-input-fluid.patch
+          - patches/calculix/fix-malformed-input-materials.patch
+          - patches/calculix/fix-malformed-input-parsing.patch
+          - patches/calculix/fix-fluid-network-labels.patch
+          - patches/calculix/fix-malformed-input-misc.patch
+          - patches/calculix/fix-malformed-input-followups.patch
 
   - name: gmsh
     buildsystem: cmake-ninja
@@ -562,8 +567,14 @@ modules:
       - /share/doc
     sources:
       - type: archive
-        url: https://gmsh.info/src/gmsh-4.15.0-source.tgz
-        sha256: abb2632715bd7d0130ded7144fd6263635cd7dea883b8df61ba4da58ce6a1dfe
+        url: https://gmsh.info/src/gmsh-4.15.2-source.tgz
+        sha256: be3f66f225d27ba9fa014f07e83169285da8a051b0e8ab7103d88066b39bdd3e
+      - type: patch
+        paths:
+          # from https://github.com/conda-forge/gmsh-feedstock/commit/78bc4b5127988fc188aef9c8e02b4d24088fb24f
+          - patches/gmsh_occt800_api_compat.patch
+          # from https://github.com/conda-forge/gmsh-feedstock/commit/583fb2fe39684d746c7634b17e3750ac0e9d7aa2
+          - patches/gmsh_cxx17_for_occt.patch
 
   - name: yaml-cpp
     buildsystem: cmake-ninja
@@ -589,7 +600,9 @@ modules:
         url: https://github.com/aewallin/opencamlib/archive/2023.01.11/opencamlib-2023.01.11.tar.gz
         sha256: 07fd9b61c39c4d600e441d67edbafc1015e9e3fabd88b561a647f98fedf31d41
       - type: patch
-        path: patches/opencamlib-boost-shared-no-git-version-command.patch
+        paths:
+          - patches/opencamlib-boost-shared-no-git-version-command.patch
+          - patches/opencamlib_fix-scikit-build.patch
 
   - name: elmerfem
     buildsystem: cmake-ninja
@@ -610,6 +623,7 @@ modules:
       - -DENABLE_DEVELOPER_TESTS=OFF
       - -DCMAKE_INSTALL_PREFIX=/app/freecad
       - -DCMAKE_INSTALL_DATAROOTDIR=/app/share
+      - -DCMAKE_INSTALL_DOCDIR=/app/freecad/doc
       - -DINSTALL_TO_SITEPACKAGES=ON
       - -DFREECAD_USE_PCL=ON
       # While redundant (this triggers a warning with the linter) removing this
@@ -627,8 +641,8 @@ modules:
     sources:
       - type: git
         url: https://github.com/FreeCAD/FreeCAD.git
-        commit: 4fd3bf320d9566a27e60069fc8387448aaa3a094
-        tag: 1.1.4
+        tag: 26.3
+        commit: bdfd04f951df2520c80ef7229a83e37b1d89d4a2
       - type: patch
         paths:
           - patches/OpenSCAD_transfermechanism.patch
@@ -641,10 +655,9 @@ modules:
           # to obtain the revcount for a given gitRef (commit hash, branch or tag) run
           # echo $(($(curl -s 'https://api.github.com/repos/FreeCAD/FreeCAD/compare/120ca87015...'"$gitRef"'' | grep '"ahead_by":' | sed -s 's/ //g;s/"ahead_by"://;s/,//')+1))
           - |
-            revcount=45039
+            revcount=49480
             sed -i 's|${PACKAGE_WCREF}|'"$revcount"' (Git)|' src/Build/Version.h.cmake
             sed -i 's|${PACKAGE_WCURL}|https://github.com/FreeCAD/FreeCAD.git|' src/Build/Version.h.cmake
           - | # fix paths for flatpak environment
-            sed -i 's|/usr|/app|g' cMake/FindOCC.cmake src/Gui/GraphvizView.cpp
             sitepackagesDir=$(python3 -c 'import sysconfig; print(sysconfig.get_paths()["platlib"].replace("/usr","/app"))')
             sed -i "s|\${python_libs}|$sitepackagesDir|" src/Ext/freecad/CMakeLists.txt
