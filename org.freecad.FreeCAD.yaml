@@ -608,7 +608,7 @@ modules:
     buildsystem: cmake-ninja
     builddir: true
     cleanup:
-      - /share/elmersolver
+      - /share/elmersolver/license_texts
     sources:
       - type: archive
         url: https://github.com/ElmerCSC/elmerfem/releases/download/release-26.2.1/elmerfem-release-26.2.1.tar.gz
