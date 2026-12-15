@@ -609,6 +609,7 @@ modules:
     builddir: true
     cleanup:
       - /share/elmersolver/license_texts
+      - /share/elmersolver/include
     sources:
       - type: archive
         url: https://github.com/ElmerCSC/elmerfem/releases/download/release-26.2.1/elmerfem-release-26.2.1.tar.gz
